@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: incident-intel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: incident_admin
+      POSTGRES_PASSWORD: local_dev_password
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incident_admin -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
