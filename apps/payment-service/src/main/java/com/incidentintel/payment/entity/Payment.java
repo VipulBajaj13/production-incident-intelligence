@@ -1,11 +1,22 @@
-
 package com.incidentintel.payment.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "payments")
+@Table(
+        name = "payments",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_payment_order_attempt",
+                        columnNames = {"order_id", "attempt_number"}
+                ),
+                @UniqueConstraint(
+                        name = "uk_payment_idempotency_key",
+                        columnNames = {"idempotency_key"}
+                )
+        }
+)
 public class Payment {
 
     @Id
@@ -21,13 +32,26 @@ public class Payment {
     @Column(nullable = false)
     private String status;
 
-    protected Payment() {
-    }
+    @Column(nullable = false)
+    private Integer attemptNumber;
 
-    public Payment(Long orderId, BigDecimal amount, String status) {
+    @Column(name = "idempotency_key", nullable = false, length = 100)
+    private String idempotencyKey;
+
+    protected Payment() {}
+
+    public Payment(
+            Long orderId,
+            BigDecimal amount,
+            String status,
+            Integer attemptNumber,
+            String idempotencyKey) {
+
         this.orderId = orderId;
         this.amount = amount;
         this.status = status;
+        this.attemptNumber = attemptNumber;
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Long getId() {
@@ -44,6 +68,14 @@ public class Payment {
 
     public String getStatus() {
         return status;
+    }
+
+    public Integer getAttemptNumber() {
+        return attemptNumber;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
     }
 
     public void setStatus(String status) {

@@ -1,8 +1,11 @@
 
 package com.incidentintel.inventory.controller;
 
+import com.incidentintel.inventory.dto.InventoryReservationResponse;
 import com.incidentintel.inventory.entity.Product;
 import com.incidentintel.inventory.service.InventoryService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,7 +19,7 @@ public class InventoryController {
     }
 
     @PostMapping("/reserve")
-    public String reserveStock(
+    public ResponseEntity<InventoryReservationResponse> reserveStock(
             @RequestParam Long productId,
             @RequestParam Integer quantity) {
 
@@ -25,10 +28,17 @@ public class InventoryController {
         );
 
         if (reserved) {
-            return "Stock reserved successfully";
+            return ResponseEntity.ok(
+                    new InventoryReservationResponse(
+                            true, "Stock reserved successfully"
+                    )
+            );
         }
 
-        return "Insufficient stock";
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new InventoryReservationResponse(
+                        false, "Insufficient stock"
+                ));
     }
 
     @PostMapping("/products")
@@ -38,4 +48,15 @@ public class InventoryController {
 
         return inventoryService.addProduct(name, quantity);
     }
+
+    @PostMapping("/release")
+    public String releaseStock(
+            @RequestParam Long productId,
+            @RequestParam Integer quantity) {
+
+        inventoryService.releaseStock(productId, quantity);
+
+        return "Stock released successfully";
+    }
+
 }

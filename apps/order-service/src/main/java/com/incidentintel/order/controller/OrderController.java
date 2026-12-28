@@ -1,7 +1,9 @@
 package com.incidentintel.order.controller;
 
+import com.incidentintel.order.dto.CreateOrderRequest;
 import com.incidentintel.order.entity.Order;
 import com.incidentintel.order.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -18,12 +20,12 @@ public class OrderController {
 
     @PostMapping
     public Order createOrder(
-            @RequestParam Long productId,
-            @RequestParam Integer quantity,
-            @RequestParam BigDecimal amount) {
+            @Valid @RequestBody CreateOrderRequest request) {
 
         return orderService.createOrder(
-                productId, quantity, amount
+                request.getProductId(),
+                request.getQuantity(),
+                request.getAmount()
         );
     }
 }

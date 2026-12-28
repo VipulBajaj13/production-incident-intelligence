@@ -2,7 +2,10 @@
 package com.incidentintel.payment.service;
 
 import com.incidentintel.payment.entity.Payment;
+import com.incidentintel.payment.exception.IdempotencyConflictException;
+import com.incidentintel.payment.exception.PaymentAlreadySuccessfulException;
 import com.incidentintel.payment.repository.PaymentRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,24 +15,60 @@ import java.math.BigDecimal;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final boolean forceFailure;
 
-    public PaymentService(PaymentRepository paymentRepository) {
+    public PaymentService(
+            PaymentRepository paymentRepository,
+            @Value("${payment.simulation.force-failure:false}") boolean forceFailure) {
         this.paymentRepository = paymentRepository;
+        this.forceFailure = forceFailure;
     }
 
     @Transactional
-    public Payment processPayment(Long orderId, BigDecimal amount) {
+    public Payment processPayment(Long orderId, BigDecimal amount, String idempotencyKey) {
 
-        String status;
+        // 1. Check whether this exact request was already processed.
+        var existingPayment = paymentRepository.findByIdempotencyKey(idempotencyKey);
 
-        // Simulated payment processing
-        if (amount.compareTo(BigDecimal.ZERO) > 0) {
-            status = "SUCCESS";
-        } else {
-            status = "FAILED";
+        if (existingPayment.isPresent()) {
+
+            Payment payment = existingPayment.get();
+
+            // 2. Ensure the same key isn't being reused for different data.
+            if (!payment.getOrderId().equals(orderId) || payment.getAmount().compareTo(amount) != 0) {
+
+                throw new IdempotencyConflictException(
+                        "Idempotency key was already used with different request data"
+                );
+            }
+
+            // 3. Return the original payment.
+            return payment;
         }
 
-        Payment payment = new Payment(orderId, amount, status);
+        // 4. Prevent a second successful payment for the same order.
+        boolean alreadyPaid = paymentRepository.existsByOrderIdAndStatus(orderId, "SUCCESS");
+
+        if (alreadyPaid) {
+            throw new PaymentAlreadySuccessfulException(
+                    "Payment has already succeeded for this order"
+            );
+        }
+
+        // 5. Determine the next attempt number.
+        int attemptNumber = paymentRepository.countByOrderId(orderId) + 1;
+
+        // 6. Simulate the payment outcome.
+        String status = forceFailure ? "FAILED" : "SUCCESS";
+
+        // 7. Create and persist the payment attempt.
+        Payment payment = new Payment(
+                orderId,
+                amount,
+                status,
+                attemptNumber,
+                idempotencyKey
+        );
 
         return paymentRepository.save(payment);
     }

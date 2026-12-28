@@ -23,6 +23,9 @@ public class Order {
     @Column(nullable = false)
     private String status;
 
+    @Column(unique = true, length = 100)
+    private String paymentIdempotencyKey;
+
     protected Order() {
     }
 
@@ -52,6 +55,14 @@ public class Order {
 
     public String getStatus() {
         return status;
+    }
+
+    public String getPaymentIdempotencyKey() {
+        return paymentIdempotencyKey;
+    }
+
+    public void setPaymentIdempotencyKey(String paymentIdempotencyKey) {
+        this.paymentIdempotencyKey = paymentIdempotencyKey;
     }
 
     public void setStatus(String status) {
