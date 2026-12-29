@@ -21,17 +21,23 @@ public class OrderService {
     private final RestClient restClient;
     private final String inventoryUrl;
     private final String paymentUrl;
+    private final boolean simulatePaymentResponseLost;
+    private final boolean simulateInventoryReleaseFailure;
 
     public OrderService(
             OrderRepository orderRepository,
             RestClient restClient,
             @Value("${services.inventory.url}") String inventoryUrl,
-            @Value("${services.payment.url}") String paymentUrl) {
+            @Value("${services.payment.url}") String paymentUrl,
+            @Value("${simulation.payment-response-lost:false}") boolean simulatePaymentResponseLost,
+            @Value("${simulation.inventory-release-failure:false}") boolean simulateInventoryReleaseFailure){
 
         this.orderRepository = orderRepository;
         this.restClient = restClient;
         this.inventoryUrl = inventoryUrl;
         this.paymentUrl = paymentUrl;
+        this.simulatePaymentResponseLost = simulatePaymentResponseLost;
+        this.simulateInventoryReleaseFailure = simulateInventoryReleaseFailure;
     }
 
     public Order createOrder(
@@ -108,6 +114,11 @@ public class OrderService {
             return orderRepository.save(order);
         }
 
+        if (simulatePaymentResponseLost) {
+            order.setStatus(OrderStatus.PAYMENT_UNKNOWN.name());
+            return orderRepository.save(order);
+        }
+
         // 6. Handle the payment result.
         if (paymentResponse == null ||
                 paymentResponse.getStatus() == null) {
@@ -140,6 +151,10 @@ public class OrderService {
         // Persist the need for compensation before calling Inventory.
         order.setStatus(OrderStatus.COMPENSATION_REQUIRED.name());
         orderRepository.save(order);
+
+        if (simulateInventoryReleaseFailure) {
+            return orderRepository.save(order);
+        }
 
         try {
 
