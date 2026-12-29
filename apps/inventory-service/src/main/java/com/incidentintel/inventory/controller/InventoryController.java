@@ -19,26 +19,18 @@ public class InventoryController {
     }
 
     @PostMapping("/reserve")
-    public ResponseEntity<InventoryReservationResponse> reserveStock(
+    public ResponseEntity<InventoryReservationResponse> reserve(
+            @RequestParam Long orderId,
             @RequestParam Long productId,
-            @RequestParam Integer quantity) {
-
-        boolean reserved = inventoryService.reserveStock(
-                productId, quantity
+            @RequestParam Integer quantity
+    ) {
+        return ResponseEntity.ok(
+                inventoryService.reserveStock(
+                        orderId,
+                        productId,
+                        quantity
+                )
         );
-
-        if (reserved) {
-            return ResponseEntity.ok(
-                    new InventoryReservationResponse(
-                            true, "Stock reserved successfully"
-                    )
-            );
-        }
-
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new InventoryReservationResponse(
-                        false, "Insufficient stock"
-                ));
     }
 
     @PostMapping("/products")
@@ -50,13 +42,12 @@ public class InventoryController {
     }
 
     @PostMapping("/release")
-    public String releaseStock(
-            @RequestParam Long productId,
-            @RequestParam Integer quantity) {
-
-        inventoryService.releaseStock(productId, quantity);
-
-        return "Stock released successfully";
+    public ResponseEntity<InventoryReservationResponse> release(
+            @RequestParam Long orderId
+    ) {
+        return ResponseEntity.ok(
+                inventoryService.releaseStock(orderId)
+        );
     }
 
 }

@@ -28,4 +28,14 @@ public class OrderController {
                 request.getAmount()
         );
     }
+
+    @PostMapping("/{orderId}/reconcile-payment")
+    public Order reconcilePayment(@PathVariable Long orderId) {
+        return orderService.reconcilePayment(orderId);
+    }
+
+    @PostMapping("/{orderId}/retry-compensation")
+    public Order retryCompensation(@PathVariable Long orderId) {
+        return orderService.retryCompensation(orderId);
+    }
 }

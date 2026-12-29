@@ -1,23 +1,22 @@
 package com.incidentintel.inventory.dto;
 
-public class InventoryReservationResponse {
+import com.incidentintel.inventory.entity.InventoryReservation;
+import com.incidentintel.inventory.entity.ReservationStatus;
 
-    private boolean reserved;
-    private String message;
-
-    public InventoryReservationResponse() {
-    }
-
-    public InventoryReservationResponse(boolean reserved, String message) {
-        this.reserved = reserved;
-        this.message = message;
-    }
-
-    public boolean isReserved() {
-        return reserved;
-    }
-
-    public String getMessage() {
-        return message;
+public record InventoryReservationResponse(
+        Long orderId,
+        Long productId,
+        Integer quantity,
+        ReservationStatus status
+) {
+    public static InventoryReservationResponse from(
+            InventoryReservation reservation
+    ) {
+        return new InventoryReservationResponse(
+                reservation.getOrderId(),
+                reservation.getProductId(),
+                reservation.getQuantity(),
+                reservation.getStatus()
+        );
     }
 }

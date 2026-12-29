@@ -3,6 +3,7 @@ package com.incidentintel.payment.controller;
 import com.incidentintel.payment.entity.Payment;
 import com.incidentintel.payment.service.PaymentService;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -27,6 +28,15 @@ public class PaymentController {
                 orderId,
                 amount,
                 idempotencyKey
+        );
+    }
+
+    @GetMapping("/by-idempotency-key/{idempotencyKey}")
+    public ResponseEntity<Payment> getPaymentByIdempotencyKey(
+            @PathVariable String idempotencyKey) {
+
+        return ResponseEntity.ok(
+                paymentService.findByIdempotencyKey(idempotencyKey)
         );
     }
 }

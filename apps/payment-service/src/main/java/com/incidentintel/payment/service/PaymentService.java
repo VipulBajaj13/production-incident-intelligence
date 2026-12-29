@@ -4,12 +4,14 @@ package com.incidentintel.payment.service;
 import com.incidentintel.payment.entity.Payment;
 import com.incidentintel.payment.exception.IdempotencyConflictException;
 import com.incidentintel.payment.exception.PaymentAlreadySuccessfulException;
+import com.incidentintel.payment.exception.PaymentNotFoundException;
 import com.incidentintel.payment.repository.PaymentRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 @Service
 public class PaymentService {
@@ -22,6 +24,16 @@ public class PaymentService {
             @Value("${payment.simulation.force-failure:false}") boolean forceFailure) {
         this.paymentRepository = paymentRepository;
         this.forceFailure = forceFailure;
+    }
+
+    @Transactional(readOnly = true)
+    public Payment findByIdempotencyKey(String idempotencyKey) {
+        return paymentRepository.findByIdempotencyKey(idempotencyKey)
+                .orElseThrow(() ->
+                        new PaymentNotFoundException(
+                                "No payment found for idempotency key: " + idempotencyKey
+                        )
+                );
     }
 
     @Transactional
